@@ -1,0 +1,49 @@
+{% extends "store/base.html" %}
+
+{% block title %}Order #{{ order.pk }} | CodeAlpha Store{% endblock %}
+{% block meta_description %}Order confirmation and details for order {{ order.pk }}.{% endblock %}
+
+{% block content %}
+    <section class="confirmation-page" aria-labelledby="confirmation-title">
+        <div class="confirmation-card">
+            <div class="confirmation-mark" aria-hidden="true">✓</div>
+            <p class="eyebrow">Thank you for your order</p>
+            <h1 id="confirmation-title">Order confirmed</h1>
+            <p class="confirmation-number">Order number <strong>#{{ order.pk }}</strong></p>
+
+            <div class="confirmation-details">
+                <div>
+                    <span>Placed</span>
+                    <strong>{{ order.created_at|date:"M j, Y, g:i a" }}</strong>
+                </div>
+                <div>
+                    <span>Status</span>
+                    <strong>{{ order.get_status_display }}</strong>
+                </div>
+                <div>
+                    <span>Delivering to</span>
+                    <strong>{{ order.customer_name }}<br>{{ order.delivery_address|linebreaksbr }}</strong>
+                </div>
+            </div>
+
+            <h2 class="confirmation-items-title">Order summary</h2>
+            <ul class="confirmation-items">
+                {% for item in order.items.all %}
+                    <li>
+                        <span>{{ item.product.name }} × {{ item.quantity }}</span>
+                        <strong>{{ item.price }} each</strong>
+                    </li>
+                {% endfor %}
+            </ul>
+            <div class="summary-row summary-total">
+                <span>Total</span>
+                <strong>{{ order.total_amount }}</strong>
+            </div>
+
+            <div class="confirmation-actions">
+                <a class="button button-dark" href="{% url 'product_list' %}">Continue shopping</a>
+                <a class="text-link" href="{% url 'order_history' %}">View my orders</a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "store/base.html" %}
+
+{% block title %}Log in | CodeAlpha Store{% endblock %}
+{% block meta_description %}Log in to your CodeAlpha Store account.{% endblock %}
+
+{% block content %}
+    <section class="account-page" aria-labelledby="account-title">
+        <div class="account-card">
+            <p class="eyebrow">Welcome back</p>
+            <h1 id="account-title">Log in</h1>
+            <p class="account-intro">Enter your username and password to continue.</p>
+            <form class="site-form" method="post">
+                {% csrf_token %}
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                {{ form.as_p }}
+                <button class="button button-dark account-submit" type="submit">Log in</button>
+            </form>
+            <p class="account-switch">New to CodeAlpha Store? <a href="{% url 'register' %}">Create an account</a>.</p>
+        </div>
+    </section>
+{% endblock %}

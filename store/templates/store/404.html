@@ -1,0 +1,16 @@
+{% extends "store/base.html" %}
+
+{% block title %}Page not found | CodeAlpha Store{% endblock %}
+{% block meta_description %}The page you requested could not be found.{% endblock %}
+
+{% block content %}
+    <section class="error-page" aria-labelledby="error-title">
+        <p class="eyebrow">404 · Page not found</p>
+        <h1 id="error-title">We couldn’t find that page.</h1>
+        <p>The link may be outdated, or the page may have moved.</p>
+        <div class="error-page-actions">
+            <a class="button button-dark" href="{% url 'home' %}">Go to home</a>
+            <a class="text-link" href="{% url 'product_list' %}">Browse products</a>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "store/base.html" %}
+
+{% block title %}Products | CodeAlpha Store{% endblock %}
+{% block meta_description %}Search and browse available products at CodeAlpha Store.{% endblock %}
+
+{% block content %}
+    <section class="listing-page" aria-labelledby="listing-title">
+        <div class="listing-heading">
+            <div>
+                <p class="eyebrow">The store collection</p>
+                <h1 id="listing-title">Products</h1>
+                <p class="listing-intro">Useful finds for everyday living, ready when you are.</p>
+            </div>
+            <form class="search-form" method="get" action="{% url 'product_list' %}" role="search">
+                <label class="visually-hidden" for="product-search">Search products by name</label>
+                <input id="product-search" type="search" name="q" value="{{ query }}" placeholder="Search products">
+                <button class="button button-dark" type="submit">Search</button>
+            </form>
+        </div>
+
+        {% if products %}
+            <p class="listing-count">
+                {% if query %}
+                    {{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }} for “{{ query }}”
+                {% else %}
+                    {{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }} available
+                {% endif %}
+            </p>
+            <div class="product-grid">
+                {% for product in products %}
+                    {% include "store/partials/product_card.html" with product=product %}
+                {% endfor %}
+            </div>
+
+            {% if page_obj.has_other_pages %}
+                <nav class="pagination" aria-label="Product pages">
+                    {% if page_obj.has_previous %}
+                        <a class="button button-outline" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+                    {% else %}
+                        <span class="button button-outline pagination-disabled" aria-disabled="true">Previous</span>
+                    {% endif %}
+                    <span class="pagination-status">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a class="button button-outline" href="?{% if query %}q={{ query|urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+                    {% else %}
+                        <span class="button button-outline pagination-disabled" aria-disabled="true">Next</span>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">✳</span>
+                {% if query %}
+                    <h2>No products match your search.</h2>
+                    <p>Try a different product name or <a href="{% url 'product_list' %}">browse all products</a>.</p>
+                {% else %}
+                    <h2>No products are currently available.</h2>
+                    <p>Please check back soon for new finds.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "store/base.html" %}
+
+{% block title %}Create an account | CodeAlpha Store{% endblock %}
+{% block meta_description %}Create a CodeAlpha Store account.{% endblock %}
+
+{% block content %}
+    <section class="account-page" aria-labelledby="account-title">
+        <div class="account-card">
+            <p class="eyebrow">Join the store</p>
+            <h1 id="account-title">Create an account</h1>
+            <p class="account-intro">A few details and you’re ready to go.</p>
+            <form class="site-form" method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="button button-dark account-submit" type="submit">Create account</button>
+            </form>
+            <p class="account-switch">Already registered? <a href="{% url 'login' %}">Log in</a>.</p>
+        </div>
+    </section>
+{% endblock %}

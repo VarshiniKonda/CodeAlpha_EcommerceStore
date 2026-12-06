@@ -1,0 +1,82 @@
+{% extends "store/base.html" %}
+
+{% block title %}Your cart | CodeAlpha Store{% endblock %}
+{% block meta_description %}Review and update the products in your CodeAlpha Store cart.{% endblock %}
+
+{% block content %}
+    <section class="cart-page" aria-labelledby="cart-title">
+        <p class="eyebrow">Your selection</p>
+        <h1 id="cart-title">Shopping cart</h1>
+
+        {% if cart_lines %}
+            <div class="cart-layout">
+                <div class="cart-items">
+                    {% for line in cart_lines %}
+                        <article class="cart-line">
+                            <a class="cart-line-image" href="{% url 'product_detail' line.product.pk %}">
+                                {% if line.product.image %}
+                                    <img src="{{ line.product.image.url }}" alt="{{ line.product.name }}">
+                                {% else %}
+                                    <span role="img" aria-label="No image available" class="cart-placeholder">✳</span>
+                                {% endif %}
+                            </a>
+                            <div class="cart-line-details">
+                                <h2><a href="{% url 'product_detail' line.product.pk %}">{{ line.product.name }}</a></h2>
+                                <p class="cart-unit-price">{{ line.product.price }} each</p>
+                                {% if not line.stock_valid %}
+                                    <p class="cart-stock-warning">
+                                        Only {{ line.product.stock }} currently available. Update the quantity or remove this item.
+                                    </p>
+                                {% endif %}
+                                <div class="cart-line-controls">
+                                    <form class="quantity-form" method="post" action="{% url 'update_cart' line.product.pk %}">
+                                        {% csrf_token %}
+                                        <label for="quantity-{{ line.product.pk }}">Quantity</label>
+                                        <input
+                                            id="quantity-{{ line.product.pk }}"
+                                            type="number"
+                                            name="quantity"
+                                            min="1"
+                                            max="{{ line.product.stock }}"
+                                            value="{{ line.quantity }}"
+                                            required
+                                        >
+                                        <button class="button button-outline" type="submit">Update</button>
+                                    </form>
+                                    <form method="post" action="{% url 'remove_from_cart' line.product.pk %}">
+                                        {% csrf_token %}
+                                        <button class="remove-link" type="submit">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <p class="cart-line-subtotal" aria-label="Subtotal">{{ line.subtotal }}</p>
+                        </article>
+                    {% endfor %}
+                </div>
+
+                <aside class="cart-summary" aria-labelledby="cart-summary-title">
+                    <h2 id="cart-summary-title">Order summary</h2>
+                    <div class="summary-row">
+                        <span>Subtotal</span>
+                        <strong>{{ cart_total }}</strong>
+                    </div>
+                    <p class="summary-note">Shipping and final availability are confirmed at checkout.</p>
+                    {% if can_checkout %}
+                        <a class="button button-dark checkout-button" href="{% url 'checkout' %}">Continue to checkout</a>
+                    {% else %}
+                        <p class="cart-stock-warning">Update item quantities to match current stock before checkout.</p>
+                        <span class="button button-dark checkout-button checkout-disabled" aria-disabled="true">Continue to checkout</span>
+                    {% endif %}
+                    <a class="continue-shopping" href="{% url 'product_list' %}">Continue shopping</a>
+                </aside>
+            </div>
+        {% else %}
+            <div class="empty-state cart-empty-state">
+                <span class="empty-state-icon" aria-hidden="true">✳</span>
+                <h2>Your cart is empty.</h2>
+                <p>Find something useful for your everyday.</p>
+                <a class="button button-dark" href="{% url 'product_list' %}">Browse products</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

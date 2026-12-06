@@ -1,0 +1,70 @@
+{% extends "store/base.html" %}
+
+{% block title %}CodeAlpha Store | Everyday finds{% endblock %}
+{% block meta_description %}Browse useful everyday products at CodeAlpha Store.{% endblock %}
+
+{% block content %}
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-inner">
+            <div class="hero-copy">
+                <p class="eyebrow">A better kind of everyday</p>
+                <h1 id="hero-title">Good things for the way you live.</h1>
+                <p class="hero-description">
+                    Discover considered essentials for your desk, your home, and everything in between.
+                </p>
+                <a class="button button-dark" href="{% url 'product_list' %}">Explore the collection <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+                <div class="hero-art-card hero-art-card-back"></div>
+                <div class="hero-art-card hero-art-card-front">
+                    <span class="art-sun"></span>
+                    <span class="art-line art-line-one"></span>
+                    <span class="art-line art-line-two"></span>
+                    <span class="art-line art-line-three"></span>
+                    <span class="art-caption">THE EVERYDAY EDIT</span>
+                </div>
+                <span class="hero-art-note">Made for your day</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="promise-strip" aria-label="Store highlights">
+        <p><span aria-hidden="true">✦</span> Thoughtful everyday essentials</p>
+        <p><span aria-hidden="true">✦</span> A simple shopping experience</p>
+        <p><span aria-hidden="true">✦</span> Curated with care</p>
+    </section>
+
+    <section class="products-section" id="products" aria-labelledby="products-title">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Made for everyday</p>
+                <h2 id="products-title">Our collection</h2>
+            </div>
+            {% if products %}
+                <p class="section-note">{{ products|length }} thoughtful finds</p>
+            {% endif %}
+        </div>
+
+        {% if products %}
+            <div class="product-grid">
+                {% for product in products %}
+                    {% include "store/partials/product_card.html" with product=product %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">✳</span>
+                <h3>No products are available yet.</h3>
+                <p>Please check back soon for new finds.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="closing-banner" aria-labelledby="closing-title">
+        <div>
+            <p class="eyebrow">Find your next favorite</p>
+            <h2 id="closing-title">A little more joy in the everyday.</h2>
+        </div>
+        <a class="button button-light" href="{% url 'product_list' %}">Browse products <span aria-hidden="true">→</span></a>
+    </section>
+{% endblock %}

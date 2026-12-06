@@ -1,0 +1,67 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{% block meta_description %}Discover useful everyday finds at CodeAlpha Store.{% endblock %}">
+    <title>{% block title %}CodeAlpha Store{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{% static 'store/images/favicon.svg' %}">
+    <link rel="stylesheet" href="{% static 'store/css/site.css' %}">
+    <script src="{% static 'store/js/site.js' %}" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="{% url 'home' %}" aria-label="CodeAlpha Store home">
+                <span class="brand-mark" aria-hidden="true">C</span>
+                <span>CodeAlpha <strong>Store</strong></span>
+            </a>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation">
+                <span class="visually-hidden">Toggle navigation</span>
+                <span class="nav-toggle-line" aria-hidden="true"></span>
+                <span class="nav-toggle-line" aria-hidden="true"></span>
+                <span class="nav-toggle-line" aria-hidden="true"></span>
+            </button>
+            <nav class="primary-nav" id="primary-navigation" aria-label="Main navigation">
+                <a class="nav-link" href="{% url 'home' %}">Home</a>
+                <a class="nav-link" href="{% url 'product_list' %}">Products</a>
+                {% if user.is_authenticated %}
+                    <a class="nav-link" href="{% url 'order_history' %}">My orders</a>
+                    <form class="logout-form" method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="nav-link nav-button" type="submit">Log out</button>
+                    </form>
+                {% else %}
+                    <a class="nav-link" href="{% url 'login' %}">Log in</a>
+                    <a class="nav-register" href="{% url 'register' %}">Register</a>
+                {% endif %}
+                <a class="nav-cart" href="{% url 'cart' %}">
+                    Cart <span class="cart-count" aria-label="{{ cart_item_count }} items in cart">{{ cart_item_count }}</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="message-list" aria-live="polite">
+            {% for message in messages %}
+                <p class="site-message site-message-{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <a class="footer-brand" href="{% url 'home' %}">CodeAlpha Store</a>
+            <p>Everyday essentials, thoughtfully selected.</p>
+            <small>&copy; {% now "Y" %} CodeAlpha Store. Built for the CodeAlpha internship project.</small>
+        </div>
+    </footer>
+</body>
+</html>

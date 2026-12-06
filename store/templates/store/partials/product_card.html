@@ -1,0 +1,34 @@
+<article class="product-card">
+    <div class="product-image-wrap">
+        {% if product.image %}
+            <img class="product-image" src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+        {% else %}
+            <div class="product-image-placeholder" role="img" aria-label="No image available for {{ product.name }}">
+                <span class="placeholder-spark" aria-hidden="true">✳</span>
+                <span>Image coming soon</span>
+            </div>
+        {% endif %}
+        <span class="product-tag">Everyday essential</span>
+    </div>
+    <div class="product-info">
+        <div class="product-title-row">
+            <h3>{{ product.name }}</h3>
+            <p class="product-price">{{ product.price }}</p>
+        </div>
+        <p class="product-description">{{ product.description|truncatewords:16 }}</p>
+        <div class="product-actions">
+            <a class="button button-outline" href="{% url 'product_detail' product.pk %}">
+                View details <span aria-hidden="true">↗</span>
+            </a>
+            {% if product.stock > 0 %}
+                <form class="quick-add-form" method="post" action="{% url 'add_to_cart' product.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <button class="button button-cart" type="submit">Add to cart</button>
+                </form>
+            {% else %}
+                <span class="stock-unavailable-label">Out of stock</span>
+            {% endif %}
+        </div>
+    </div>
+</article>

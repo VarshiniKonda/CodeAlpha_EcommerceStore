@@ -1,0 +1,38 @@
+{% extends "store/base.html" %}
+
+{% block title %}My orders | CodeAlpha Store{% endblock %}
+{% block meta_description %}View your CodeAlpha Store order history.{% endblock %}
+
+{% block content %}
+    <section class="orders-page" aria-labelledby="orders-title">
+        <p class="eyebrow">Your account</p>
+        <h1 id="orders-title">My orders</h1>
+        {% if orders %}
+            <div class="order-list">
+                {% for order in orders %}
+                    <article class="order-card">
+                        <div class="order-card-heading">
+                            <div>
+                                <h2>Order #{{ order.pk }}</h2>
+                                <p>{{ order.created_at|date:"M j, Y" }}</p>
+                            </div>
+                            <span class="order-status">{{ order.get_status_display }}</span>
+                        </div>
+                        <div class="order-card-summary">
+                            <span>{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
+                            <strong>{{ order.total_amount }}</strong>
+                        </div>
+                        <a class="text-link" href="{% url 'order_confirmation' order.pk %}">View order details</a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true">✳</span>
+                <h2>You haven’t placed an order yet.</h2>
+                <p>Your completed orders will appear here.</p>
+                <a class="button button-dark" href="{% url 'product_list' %}">Browse products</a>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

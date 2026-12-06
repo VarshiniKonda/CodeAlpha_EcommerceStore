@@ -1,0 +1,42 @@
+{% extends "store/base.html" %}
+
+{% block title %}Checkout | CodeAlpha Store{% endblock %}
+{% block meta_description %}Review your order and enter delivery information.{% endblock %}
+
+{% block content %}
+    <section class="checkout-page" aria-labelledby="checkout-title">
+        <p class="eyebrow">Almost yours</p>
+        <h1 id="checkout-title">Checkout</h1>
+        <p class="checkout-intro">This is a demo checkout. No payment details are collected.</p>
+
+        <div class="checkout-layout">
+            <div class="checkout-form-card">
+                <h2>Delivery information</h2>
+                <form class="site-form" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+                    {{ form.as_p }}
+                    <button class="button button-dark account-submit" type="submit">Place order</button>
+                </form>
+            </div>
+
+            <aside class="cart-summary checkout-summary" aria-labelledby="checkout-summary-title">
+                <h2 id="checkout-summary-title">Your order</h2>
+                {% for line in cart_lines %}
+                    <div class="checkout-item">
+                        <div>
+                            <strong>{{ line.product.name }}</strong>
+                            <span>Qty {{ line.quantity }} × {{ line.product.price }}</span>
+                        </div>
+                        <strong>{{ line.subtotal }}</strong>
+                    </div>
+                {% endfor %}
+                <div class="summary-row summary-total">
+                    <span>Total</span>
+                    <strong>{{ cart_total }}</strong>
+                </div>
+                <a class="continue-shopping" href="{% url 'cart' %}">Back to cart</a>
+            </aside>
+        </div>
+    </section>
+{% endblock %}
