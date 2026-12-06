@@ -30,23 +30,29 @@ Open <http://127.0.0.1:8000/> for the store and <http://127.0.0.1:8000/admin/> f
 ## Project structure
 
 ```text
-config/                       Django settings, root URLs, ASGI and WSGI entry points
-store/
-  migrations/                 Database schema history
-  management/commands/        load_sample_products command
-  static/store/               App CSS, JavaScript and favicon
-  templates/store/            Store pages and shared template partials
-  admin.py                    Product, order and order-item administration
-  cart.py                     Session cart parsing and database-priced totals
-  forms.py                    Registration, cart quantity and checkout validation
-  models.py                   Product, Order and OrderItem
-  services.py                 Atomic checkout and stock updates
-  tests.py                    Model, view, security and checkout tests
-  views.py                    Catalog, account, cart and order views
-templates/                    Project-level Django template override directory
-manage.py                     Django management entry point
-requirements.txt              Runtime dependencies
-.env.example                  Safe configuration template (no real secret)
+CodeAlpha_EcommerceStore/
+│
+├── config/                 # Django project configuration
+│
+├── store/                  # Main e-commerce application
+│   ├── migrations/         # Database migrations
+│   ├── management/         # Custom management commands
+│   ├── static/             # CSS, JavaScript and images
+│   ├── templates/          # Store HTML templates
+│   ├── models.py           # Database models
+│   ├── views.py            # Application views
+│   ├── forms.py            # User and checkout forms
+│   ├── cart.py             # Shopping cart functionality
+│   ├── services.py         # Business logic
+│   ├── admin.py            # Django admin configuration
+│   └── tests.py            # Automated tests
+│
+├── templates/              # Shared HTML templates
+├── .env.example            # Environment variable example
+├── .gitignore              # Ignored files
+├── manage.py               # Django management utility
+├── requirements.txt        # Python dependencies
+└── README.md               # Project documentation
 ```
 
 Local-only `.env`, `.venv`, `db.sqlite3`, uploaded `media/`, collected `staticfiles/`, browser logs, and Python caches are excluded from Git.
