@@ -64,8 +64,6 @@ Local-only `.env`, `.venv`, `db.sqlite3`, uploaded `media/`, collected `staticfi
 - **Order** belongs to Django's built-in `User`, stores delivery/contact details, status, total, and a unique nullable checkout token. Users with order history are protected from deletion.
 - **OrderItem** links an order and product, stores a positive quantity and a copied unit price so later product price changes do not rewrite history. A product can appear once per order; orders cascade to their line items, while products with historical lines are protected from deletion.
 
-The cart session stores product IDs and quantities only. Every displayed price and subtotal is read from the database. At checkout, the application recalculates the total, conditionally decrements stock, and creates the order and line items in one transaction. Order history and confirmation queries are scoped to the logged-in owner.
-
 **SQLite storage on Render Free is temporary.** The database file lives on the web service's ephemeral filesystem and can be lost when the service restarts, redeploys, or is replaced. Users, orders, products, and other database changes are not durable; if the database is reset, the build safely re-adds missing sample products. Uploaded product images are also ephemeral. This setup is for a public demo, not durable production commerce. The free service may also spin down when idle.
 
 ## Tests and checks
