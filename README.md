@@ -26,54 +26,34 @@ A portfolio-focused, beginner-friendly e-commerce demo built with Python, Django
 
 Install the exact application dependencies from `requirements.txt`.
 
-## Windows setup (PowerShell)
-
-From the project directory:
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-
-For local development, the example values enable `DEBUG` and HTTP. Django generates a temporary development secret if the example placeholder is left unchanged. To use a persistent local secret, generate one and replace `DJANGO_SECRET_KEY` in `.env`:
-
-```powershell
-.\.venv\Scripts\python.exe -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-```
-
-Initialize the database, load the demonstration catalog, create an administrator, then start the server:
-
-```powershell
-.\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py load_sample_products
-.\.venv\Scripts\python.exe manage.py createsuperuser
-.\.venv\Scripts\python.exe manage.py runserver
-```
-
 Open <http://127.0.0.1:8000/> for the store and <http://127.0.0.1:8000/admin/> for Django Admin. The sample-product command is safe to repeat: it creates missing demonstration products and leaves existing catalog data, including stock and admin edits, unchanged.
 
 ## Project structure
 
 ```text
-config/                       Django settings, root URLs, ASGI and WSGI entry points
-store/
-  migrations/                 Database schema history
-  management/commands/        load_sample_products command
-  static/store/               App CSS, JavaScript and favicon
-  templates/store/            Store pages and shared template partials
-  admin.py                    Product, order and order-item administration
-  cart.py                     Session cart parsing and database-priced totals
-  forms.py                    Registration, cart quantity and checkout validation
-  models.py                   Product, Order and OrderItem
-  services.py                 Atomic checkout and stock updates
-  tests.py                    Model, view, security and checkout tests
-  views.py                    Catalog, account, cart and order views
-templates/                    Project-level Django template override directory
-manage.py                     Django management entry point
-requirements.txt              Runtime dependencies
-.env.example                  Safe configuration template (no real secret)
+CodeAlpha_EcommerceStore/
+│
+├── config/                 # Django project configuration
+│
+├── store/                  # Main e-commerce application
+│   ├── migrations/         # Database migrations
+│   ├── management/         # Custom management commands
+│   ├── static/             # CSS, JavaScript and images
+│   ├── templates/          # Store HTML templates
+│   ├── models.py           # Database models
+│   ├── views.py            # Application views
+│   ├── forms.py            # User and checkout forms
+│   ├── cart.py             # Shopping cart functionality
+│   ├── services.py         # Business logic
+│   ├── admin.py            # Django admin configuration
+│   └── tests.py            # Automated tests
+│
+├── templates/              # Shared HTML templates
+├── .env.example            # Environment variable example
+├── .gitignore              # Ignored files
+├── manage.py               # Django management utility
+├── requirements.txt        # Python dependencies
+└── README.md               # Project documentation
 ```
 
 Local-only `.env`, `.venv`, `db.sqlite3`, uploaded `media/`, collected `staticfiles/`, browser logs, and Python caches are excluded from Git.
