@@ -1,4 +1,5 @@
 {% extends "store/base.html" %}
+{% load static %}
 
 {% block title %}Your cart | CodeAlpha Store{% endblock %}
 {% block meta_description %}Review and update the products in your CodeAlpha Store cart.{% endblock %}
@@ -17,7 +18,7 @@
                                 {% if line.product.image %}
                                     <img src="{{ line.product.image.url }}" alt="{{ line.product.name }}">
                                 {% else %}
-                                    <span role="img" aria-label="No image available" class="cart-placeholder">✳</span>
+                                    <img src="{% static 'store/images/product-placeholder.svg' %}" alt="No image available for {{ line.product.name }}">
                                 {% endif %}
                             </a>
                             <div class="cart-line-details">

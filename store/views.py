@@ -12,7 +12,12 @@ from django.views.decorators.http import require_POST
 from .cart import CART_SESSION_KEY, get_cart_summary
 from .forms import CartQuantityForm, CheckoutForm, RegistrationForm
 from .models import Order, Product
-from .services import InsufficientStockError, place_order
+from .services import (
+    InsufficientStockError,
+    OrderCancellationNotAllowed,
+    cancel_order,
+    place_order,
+)
 
 CHECKOUT_TOKEN_SESSION_KEY = "checkout_token"
 
@@ -254,6 +259,22 @@ def order_confirmation(request, pk):
         pk=pk,
     )
     return render(request, "store/order_confirmation.html", {"order": order})
+
+
+@login_required
+@require_POST
+def cancel_order_view(request, pk):
+    order = get_object_or_404(Order.objects.filter(user=request.user), pk=pk)
+    try:
+        cancel_order(order=order)
+    except OrderCancellationNotAllowed:
+        messages.error(
+            request,
+            "This order can no longer be cancelled.",
+        )
+    else:
+        messages.success(request, f"Order #{order.pk} was cancelled successfully.")
+    return redirect("order_confirmation", pk=order.pk)
 
 
 def register(request):

@@ -1,12 +1,10 @@
+{% load static %}
 <article class="product-card">
     <div class="product-image-wrap">
         {% if product.image %}
             <img class="product-image" src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
         {% else %}
-            <div class="product-image-placeholder" role="img" aria-label="No image available for {{ product.name }}">
-                <span class="placeholder-spark" aria-hidden="true">✳</span>
-                <span>Image coming soon</span>
-            </div>
+            <img class="product-image" src="{% static 'store/images/product-placeholder.svg' %}" alt="No image available for {{ product.name }}" loading="lazy">
         {% endif %}
         <span class="product-tag">Everyday essential</span>
     </div>

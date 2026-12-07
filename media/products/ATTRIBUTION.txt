@@ -1,0 +1,64 @@
+Product photo credits
+
+These are Unsplash photos, selected as free (not Unsplash+) images and downloaded
+as JPEGs for this local product catalog. Unsplash License: https://unsplash.com/license
+
+Laptop Stand — laptop on a wooden stand
+Photographer: Workperch
+Source: https://unsplash.com/photos/a-laptop-computer-sitting-on-top-of-a-wooden-desk-wnZ3ai3_idw
+File: laptop-stand.jpg
+
+Mechanical Keyboard — mechanical keyboard
+Photographer: JL Cabrera
+Source: https://unsplash.com/photos/a-black-and-white-keyboard-with-red-keys-p5rgceFiOH0
+File: mechanical-keyboard.jpg
+
+USB-C Headphones — wired over-ear headphones
+Photographer: Kiran CK
+Source: https://unsplash.com/photos/black-and-silver-headphones-on-white-surface-LSNJ-pltdu8
+File: usb-c-headphones.jpg
+
+Wireless Mouse — cordless computer mouse
+Photographer: Oscar Ivan Esquivel Arteaga
+Source: https://unsplash.com/photos/closeup-photo-of-gray-and-black-cordless-mouse-ZtxED1cpB1E
+File: wireless-mouse.jpg
+
+Wireless Earbuds — wireless earbuds and charging case
+Photographer: Daniel Romero
+Source: https://unsplash.com/photos/shallow-focus-photo-of-apple-airpods-AgLMrojqjAM
+File: wireless-earbuds.jpg
+
+Smart Watch — smartwatch with colorful app display
+Photographer: Simon Daoudi
+Source: https://unsplash.com/photos/smartwatch-with-colorful-app-display-2wFoa040m8g
+File: smart-watch.jpg
+
+Bluetooth Speaker — JBL portable speaker
+Photographer: Nejc Soklič
+Source: https://unsplash.com/photos/black-jbl-portable-speaker-on-brown-wooden-table-g5Y5kjOwGwQ
+File: bluetooth-speaker.jpg
+
+Laptop Backpack — black backpack
+Photographer: Sun Lingyan
+Source: https://unsplash.com/photos/black-backpack-on-white-floor-_H0fjILH5Vw
+File: laptop-backpack.jpg
+
+Power Bank — portable power bank charging a phone
+Photographer: I'M ZION
+Source: https://unsplash.com/photos/black-smartphone-and-green-powerbank-close-up-photography-APdfyW0Aq-E
+File: power-bank.jpg
+
+HD Webcam — webcam on a computer monitor
+Photographer: Alexandre Juca
+Source: https://unsplash.com/photos/computer-setup-with-monitor-keyboard-and-webcam-dSFV8clfe98
+File: hd-webcam.jpg
+
+Portable SSD — Samsung portable solid-state drives
+Photographer: Samsung Memory
+Source: https://unsplash.com/photos/a-table-with-a-charger-and-a-laptop-on-it-OB3rrAhiqM0
+File: portable-ssd.jpg
+
+Tablet Stand — adjustable tablet stand on a desk
+Photographer: Juan Pablo
+Source: https://unsplash.com/photos/modern-grey-tablet-stand-on-a-wooden-desk-sIKWKV8IheY
+File: tablet-stand.jpg

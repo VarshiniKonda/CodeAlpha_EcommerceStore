@@ -1,13 +1,17 @@
 from decimal import Decimal
-from io import StringIO
+from io import BytesIO, StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from .forms import RegistrationForm
 from .models import Order, OrderItem, Product
@@ -241,6 +245,21 @@ class ProductListingTests(TestCase):
         self.assertContains(response, reverse("product_detail", args=[self.available.pk]))
         self.assertNotContains(response, "Travel Mug")
 
+    def test_listing_displays_uploaded_images_and_default_placeholder(self):
+        self.available.image.name = "products/desk-lamp.jpg"
+        self.available.save(update_fields=["image"])
+        self.unavailable.stock = 1
+        self.unavailable.save(update_fields=["stock"])
+
+        response = self.client.get(reverse("product_list"))
+
+        self.assertContains(response, 'src="/media/products/desk-lamp.jpg"')
+        self.assertContains(
+            response,
+            'src="/static/store/images/product-placeholder.svg"',
+        )
+        self.assertContains(response, 'alt="No image available for Travel Mug"')
+
     def test_listing_excludes_out_of_stock_products_and_has_empty_state(self):
         self.available.stock = 0
         self.available.save(update_fields=["stock"])
@@ -298,6 +317,20 @@ class ProductDetailTests(TestCase):
         self.assertContains(response, "34.50")
         self.assertContains(response, "8 available in stock")
         self.assertContains(response, reverse("product_list"))
+        self.assertContains(
+            response,
+            'src="/static/store/images/product-placeholder.svg"',
+        )
+
+    def test_detail_displays_uploaded_product_image(self):
+        self.product.image.name = "products/desk-lamp.jpg"
+        self.product.save(update_fields=["image"])
+
+        response = self.client.get(
+            reverse("product_detail", args=[self.product.pk])
+        )
+
+        self.assertContains(response, 'src="/media/products/desk-lamp.jpg"')
 
     def test_detail_returns_404_for_unknown_product(self):
         response = self.client.get(reverse("product_detail", args=[99999]))
@@ -466,6 +499,20 @@ class CartTests(TestCase):
         response = self.client.get(reverse("cart"))
 
         self.assertEqual(response.context["cart_total"], Decimal("100.00"))
+
+    def test_cart_displays_uploaded_and_default_product_images(self):
+        self.client.post(self.add_url, {"quantity": "1"})
+        response = self.client.get(reverse("cart"))
+        self.assertContains(
+            response,
+            'src="/static/store/images/product-placeholder.svg"',
+        )
+
+        self.product.image.name = "products/desk-lamp.jpg"
+        self.product.save(update_fields=["image"])
+        response = self.client.get(reverse("cart"))
+
+        self.assertContains(response, 'src="/media/products/desk-lamp.jpg"')
 
     def test_add_rejects_unavailable_or_missing_products(self):
         self.product.stock = 0
@@ -763,12 +810,44 @@ class OrderHistoryTests(TestCase):
         )
 
     def test_history_only_shows_the_logged_in_users_orders(self):
+        OrderItem.objects.create(
+            order=self.owner_order,
+            product=self.product,
+            quantity=1,
+            price=self.product.price,
+        )
         self.client.force_login(self.owner)
 
         response = self.client.get(reverse("order_history"))
 
         self.assertContains(response, f"Order #{self.owner_order.pk}")
         self.assertNotContains(response, f"Order #{self.other_order.pk}")
+        self.assertContains(response, ">Cancel Order</button>")
+        self.assertContains(response, "Travel Mug × 1")
+        self.assertContains(response, 'class="order-item-image"')
+        self.assertContains(response, 'width="100" height="100"')
+        self.assertContains(
+            response,
+            'src="/static/store/images/product-placeholder.svg"',
+        )
+
+    def test_cancelled_order_remains_visible_without_cancel_button(self):
+        self.owner_order.status = Order.Status.CANCELLED
+        self.owner_order.save(update_fields=["status"])
+        OrderItem.objects.create(
+            order=self.owner_order,
+            product=self.product,
+            quantity=1,
+            price=self.product.price,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("order_history"))
+
+        self.assertContains(response, f"Order #{self.owner_order.pk}")
+        self.assertContains(response, '<span class="order-status">Cancelled</span>')
+        self.assertContains(response, "Travel Mug × 1")
+        self.assertNotContains(response, ">Cancel Order</button>")
 
     def test_order_detail_is_private_to_the_order_owner(self):
         self.client.force_login(self.other_user)
@@ -780,6 +859,8 @@ class OrderHistoryTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_owner_can_view_order_confirmation_details(self):
+        self.product.image.name = "products/travel-mug.jpg"
+        self.product.save(update_fields=["image"])
         OrderItem.objects.create(
             order=self.owner_order,
             product=self.product,
@@ -796,6 +877,100 @@ class OrderHistoryTests(TestCase):
         self.assertContains(response, f"Order #{self.owner_order.pk}")
         self.assertContains(response, "Travel Mug × 1")
         self.assertContains(response, "18.00")
+        self.assertContains(response, 'src="/media/products/travel-mug.jpg"')
+        self.assertContains(response, 'width="100" height="100"')
+        self.assertContains(response, ">Cancel Order</button>")
+
+    def test_owner_can_cancel_order_and_stock_is_restored_once(self):
+        OrderItem.objects.create(
+            order=self.owner_order,
+            product=self.product,
+            quantity=2,
+            price=self.product.price,
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse("cancel_order", args=[self.owner_order.pk]),
+            follow=True,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            Order.objects.get(pk=self.owner_order.pk).status,
+            Order.Status.CANCELLED,
+        )
+        self.assertEqual(Product.objects.get(pk=self.product.pk).stock, 6)
+        self.assertContains(response, "was cancelled successfully")
+        self.assertNotContains(response, ">Cancel Order</button>")
+
+        response = self.client.post(
+            reverse("cancel_order", args=[self.owner_order.pk]),
+            follow=True,
+        )
+
+        self.assertEqual(Product.objects.get(pk=self.product.pk).stock, 6)
+        self.assertContains(response, "can no longer be cancelled")
+
+    def test_customer_cannot_cancel_another_customers_order(self):
+        OrderItem.objects.create(
+            order=self.owner_order,
+            product=self.product,
+            quantity=2,
+            price=self.product.price,
+        )
+        self.client.force_login(self.other_user)
+
+        response = self.client.post(
+            reverse("cancel_order", args=[self.owner_order.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            Order.objects.get(pk=self.owner_order.pk).status,
+            Order.Status.PENDING,
+        )
+        self.assertEqual(Product.objects.get(pk=self.product.pk).stock, 4)
+
+    def test_cancel_order_rejects_get_requests(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            reverse("cancel_order", args=[self.owner_order.pk])
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(
+            Order.objects.get(pk=self.owner_order.pk).status,
+            Order.Status.PENDING,
+        )
+
+    def test_shipped_and_delivered_orders_cannot_be_cancelled(self):
+        self.client.force_login(self.owner)
+        for status in (Order.Status.SHIPPED, Order.Status.DELIVERED):
+            with self.subTest(status=status):
+                order = self.create_order(self.owner, f"{status} order")
+                order.status = status
+                order.save(update_fields=["status"])
+                OrderItem.objects.create(
+                    order=order,
+                    product=self.product,
+                    quantity=2,
+                    price=self.product.price,
+                )
+
+                response = self.client.post(
+                    reverse("cancel_order", args=[order.pk]),
+                    follow=True,
+                )
+
+                self.assertEqual(
+                    Order.objects.get(pk=order.pk).status,
+                    status,
+                )
+                self.assertEqual(Product.objects.get(pk=self.product.pk).stock, 4)
+                self.assertContains(response, "can no longer be cancelled")
+                self.assertNotContains(response, ">Cancel Order</button>")
 
     def test_anonymous_users_are_redirected_from_order_history(self):
         response = self.client.get(reverse("order_history"))
@@ -821,9 +996,30 @@ class CsrfCoverageTests(TestCase):
 
         self.assertEqual(client.post(reverse("logout"), {}).status_code, 403)
         self.assertEqual(client.post(reverse("checkout"), {}).status_code, 403)
+        order = Order.objects.create(
+            user=user,
+            customer_name="CSRF User",
+            email="csrf@example.com",
+            phone="555-0100",
+            delivery_address="10 Example Street",
+            total_amount="0.00",
+        )
+        self.assertEqual(
+            client.post(reverse("cancel_order", args=[order.pk]), {}).status_code,
+            403,
+        )
 
 
 class SampleProductCommandTests(TestCase):
+    def test_clean_seed_includes_all_catalog_images(self):
+        call_command("load_sample_products", stdout=StringIO())
+
+        self.assertEqual(Product.objects.count(), 12)
+        for product in Product.objects.all():
+            with self.subTest(product=product.name):
+                self.assertTrue(product.image.name)
+                self.assertTrue(Path(product.image.path).is_file())
+
     def test_repeated_run_preserves_existing_product_data_without_duplicates(self):
         existing = Product.objects.create(
             name="Wireless Mouse",
@@ -837,13 +1033,152 @@ class SampleProductCommandTests(TestCase):
         second_output = StringIO()
         call_command("load_sample_products", stdout=second_output)
 
-        self.assertIn("3 created, 1 unchanged.", first_output.getvalue())
-        self.assertIn("0 created, 4 unchanged.", second_output.getvalue())
-        self.assertEqual(Product.objects.count(), 4)
+        self.assertIn("11 created, 1 unchanged.", first_output.getvalue())
+        self.assertIn("0 created, 12 unchanged.", second_output.getvalue())
+        self.assertEqual(Product.objects.count(), 12)
         existing.refresh_from_db()
         self.assertEqual(existing.description, "A manually edited product.")
         self.assertEqual(existing.price, Decimal("44.00"))
         self.assertEqual(existing.stock, 7)
+        self.assertEqual(existing.image.name, "")
+
+        for name, image in (
+            ("Mechanical Keyboard", "products/mechanical-keyboard.jpg"),
+            ("USB-C Headphones", "products/usb-c-headphones.jpg"),
+            ("Laptop Stand", "products/laptop-stand.jpg"),
+        ):
+            with self.subTest(product=name):
+                self.assertEqual(Product.objects.get(name=name).image.name, image)
+
+        expected_products = {
+            "Wireless Earbuds": ("1499.00", 24, "products/wireless-earbuds.jpg"),
+            "Smart Watch": ("2499.00", 18, "products/smart-watch.jpg"),
+            "Bluetooth Speaker": (
+                "1299.00",
+                20,
+                "products/bluetooth-speaker.jpg",
+            ),
+            "Laptop Backpack": ("1799.00", 14, "products/laptop-backpack.jpg"),
+            "Power Bank": ("1199.00", 22, "products/power-bank.jpg"),
+            "HD Webcam": ("1699.00", 16, "products/hd-webcam.jpg"),
+            "Portable SSD": ("3499.00", 12, "products/portable-ssd.jpg"),
+            "Tablet Stand": ("899.00", 18, "products/tablet-stand.jpg"),
+        }
+        for name, (price, stock, image) in expected_products.items():
+            with self.subTest(product=name):
+                product = Product.objects.get(name=name)
+                self.assertEqual(product.price, Decimal(price))
+                self.assertEqual(product.stock, stock)
+                self.assertTrue(product.description)
+                self.assertEqual(product.image.name, image)
+
+    def test_new_products_are_listed_searchable_and_checkout_eligible(self):
+        existing_products = [
+            ("Wireless Mouse", "products/wireless-mouse.jpg"),
+            ("Mechanical Keyboard", "products/mechanical-keyboard.jpg"),
+            ("USB-C Headphones", "products/usb-c-headphones.jpg"),
+            ("Laptop Stand", "products/laptop-stand.jpg"),
+        ]
+        for name, image in existing_products:
+            Product.objects.create(
+                name=name,
+                description=f"Existing product: {name}.",
+                price="25.00",
+                stock=5,
+                image=image,
+            )
+        call_command("load_sample_products", stdout=StringIO())
+        products = list(Product.objects.order_by("name"))
+        home_response = self.client.get(reverse("home"))
+        self.assertEqual(home_response.status_code, 200)
+        for product in products:
+            self.assertContains(home_response, product.name)
+            self.assertContains(home_response, product.image.url)
+
+        listing_pages = []
+        for page_number in (1, 2):
+            response = self.client.get(
+                reverse("product_list"),
+                {"page": page_number},
+            )
+            self.assertEqual(response.status_code, 200)
+            listing_pages.append(response)
+            for product in response.context["page_obj"].object_list:
+                self.assertContains(response, product.name)
+                self.assertContains(response, product.image.url)
+        self.assertEqual(listing_pages[0].context["page_obj"].paginator.count, 12)
+
+        for product in products:
+            with self.subTest(image=product.image.name):
+                self.assertTrue(Path(product.image.path).is_file())
+
+        search_response = self.client.get(
+            reverse("product_list"),
+            {"q": "Power Bank"},
+        )
+        self.assertContains(search_response, "Power Bank")
+        self.assertNotContains(search_response, "HD Webcam")
+
+        new_products = Product.objects.filter(
+            name__in=[
+                "Wireless Earbuds",
+                "Smart Watch",
+                "Bluetooth Speaker",
+                "Laptop Backpack",
+                "Power Bank",
+                "HD Webcam",
+                "Portable SSD",
+                "Tablet Stand",
+            ]
+        )
+        self.assertEqual(new_products.count(), 8)
+        for product in new_products:
+            with self.subTest(product=product.name):
+                detail_response = self.client.get(
+                    reverse("product_detail", args=[product.pk])
+                )
+                self.assertContains(detail_response, product.name)
+                self.assertContains(detail_response, product.image.url)
+
+        user = User.objects.create_user(
+            username="catalog_checkout",
+            password="SecurePass!7429",
+        )
+        self.client.force_login(user)
+        for product in new_products:
+            self.client.post(
+                reverse("add_to_cart", args=[product.pk]),
+                {"quantity": "1"},
+            )
+
+        cart_response = self.client.get(reverse("cart"))
+        for product in new_products:
+            self.assertContains(cart_response, product.name)
+            self.assertContains(cart_response, product.image.url)
+
+        checkout_response = self.client.get(reverse("checkout"))
+        self.assertEqual(checkout_response.status_code, 200)
+        order_response = self.client.post(
+            reverse("checkout"),
+            {
+                "customer_name": "Catalog Buyer",
+                "email": "buyer@example.com",
+                "phone": "555-0100",
+                "delivery_address": "10 Example Street",
+                "checkout_token": checkout_response.context["checkout_token"],
+            },
+        )
+        self.assertEqual(order_response.status_code, 302)
+        order = Order.objects.get(user=user)
+        self.assertEqual(order.items.count(), new_products.count())
+
+        for url in (
+            reverse("order_history"),
+            reverse("order_confirmation", args=[order.pk]),
+        ):
+            response = self.client.get(url)
+            for product in new_products:
+                self.assertContains(response, product.image.url)
 
 
 class AdminManagementTests(TestCase):
@@ -877,6 +1212,9 @@ class AdminManagementTests(TestCase):
 
     def test_admin_lists_products_and_orders_and_keeps_order_snapshots_read_only(self):
         product_list = self.client.get(reverse("admin:store_product_changelist"))
+        product_change = self.client.get(
+            reverse("admin:store_product_change", args=[self.product.pk])
+        )
         order_list = self.client.get(reverse("admin:store_order_changelist"))
         order_change = self.client.get(
             reverse("admin:store_order_change", args=[self.order.pk])
@@ -884,6 +1222,8 @@ class AdminManagementTests(TestCase):
 
         self.assertEqual(product_list.status_code, 200)
         self.assertContains(product_list, "Desk Lamp")
+        self.assertEqual(product_change.status_code, 200)
+        self.assertIn("image", product_change.context["adminform"].form.fields)
         self.assertEqual(order_list.status_code, 200)
         self.assertContains(order_list, "Store Admin")
         self.assertEqual(order_change.status_code, 200)
@@ -899,6 +1239,39 @@ class AdminManagementTests(TestCase):
         self.assertNotIn("quantity", inline.formset.forms[0].fields)
         self.assertNotIn("product", inline.formset.forms[0].fields)
         self.assertNotIn("price", inline.formset.forms[0].fields)
+
+    def test_product_admin_accepts_image_upload(self):
+        image_buffer = BytesIO()
+        Image.new("RGB", (1, 1), color=(40, 80, 60)).save(
+            image_buffer,
+            format="PNG",
+        )
+        upload = SimpleUploadedFile(
+            "desk-lamp.png",
+            image_buffer.getvalue(),
+            content_type="image/png",
+        )
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse("admin:store_product_change", args=[self.product.pk]),
+                    {
+                        "name": self.product.name,
+                        "description": self.product.description,
+                        "price": str(self.product.price),
+                        "image": upload,
+                        "stock": str(self.product.stock),
+                        "_save": "Save",
+                    },
+                )
+
+                self.assertEqual(response.status_code, 302)
+                self.product.refresh_from_db()
+                self.assertEqual(self.product.image.name, "products/desk-lamp.png")
+                self.assertTrue(
+                    Path(media_root, "products", "desk-lamp.png").is_file()
+                )
 
     def test_order_item_admin_is_view_only(self):
         item_change = self.client.get(

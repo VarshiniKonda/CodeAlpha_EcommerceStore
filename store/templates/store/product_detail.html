@@ -1,4 +1,5 @@
 {% extends "store/base.html" %}
+{% load static %}
 
 {% block title %}{{ product.name }} | CodeAlpha Store{% endblock %}
 {% block meta_description %}Learn more about {{ product.name }} at CodeAlpha Store.{% endblock %}
@@ -18,10 +19,7 @@
                 {% if product.image %}
                     <img class="detail-image" src="{{ product.image.url }}" alt="{{ product.name }}">
                 {% else %}
-                    <div class="product-image-placeholder detail-image-placeholder" role="img" aria-label="No image available for {{ product.name }}">
-                        <span class="placeholder-spark" aria-hidden="true">✳</span>
-                        <span>Image coming soon</span>
-                    </div>
+                    <img class="detail-image" src="{% static 'store/images/product-placeholder.svg' %}" alt="No image available for {{ product.name }}">
                 {% endif %}
             </div>
             <div class="detail-copy">

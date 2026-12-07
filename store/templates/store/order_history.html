@@ -1,4 +1,5 @@
 {% extends "store/base.html" %}
+{% load static %}
 
 {% block title %}My orders | CodeAlpha Store{% endblock %}
 {% block meta_description %}View your CodeAlpha Store order history.{% endblock %}
@@ -22,7 +23,27 @@
                             <span>{{ order.items.count }} item{{ order.items.count|pluralize }}</span>
                             <strong>{{ order.total_amount }}</strong>
                         </div>
+                        {% if order.items.all %}
+                            <div class="order-card-products">
+                                {% for item in order.items.all %}
+                                    <div class="order-item-product">
+                                        {% if item.product.image %}
+                                            <img class="order-item-image" src="{{ item.product.image.url }}" alt="{{ item.product.name }}" width="100" height="100">
+                                        {% else %}
+                                            <img class="order-item-image" src="{% static 'store/images/product-placeholder.svg' %}" alt="No image available for {{ item.product.name }}" width="100" height="100">
+                                        {% endif %}
+                                        <span>{{ item.product.name }} × {{ item.quantity }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
                         <a class="text-link" href="{% url 'order_confirmation' order.pk %}">View order details</a>
+                        {% if order.status == "pending" or order.status == "confirmed" %}
+                            <form method="post" action="{% url 'cancel_order' order.pk %}" onsubmit="return confirm('Are you sure you want to cancel this order?');">
+                                {% csrf_token %}
+                                <button class="button button-outline" type="submit">Cancel Order</button>
+                            </form>
+                        {% endif %}
                     </article>
                 {% endfor %}
             </div>
